@@ -1,7 +1,7 @@
 // src/app/index.tsx
 import React from 'react';
 import { router } from 'expo-router';
-import { StyleSheet, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, TouchableOpacity, View, Image } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -24,6 +24,7 @@ export default function HomeScreen() {
       <SafeAreaView style={styles.safeArea}>
         {/* Title Section */}
         <View style={styles.heroSection}>
+          <Image source={require('@/assets/images/brand-logo.png')} style={{ width: 150, height: 150 }} resizeMode="contain" />
           <ThemedText type="title" style={styles.title}>
             PentaGun
           </ThemedText>
@@ -61,7 +62,7 @@ const styles = StyleSheet.create({
   },
   heroSection: {
     flex: 1,
-    justifyContent: 'center',
+    //justifyContent: 'center',
     alignItems: 'center',
     gap: 8,
   },

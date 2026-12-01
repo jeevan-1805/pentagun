@@ -1,5 +1,4 @@
-// src/app/create-room.tsx
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { StyleSheet, TouchableOpacity, View, Alert } from 'react-native';
 import { ArrowLeft } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -7,22 +6,85 @@ import { router } from 'expo-router';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { GAME_CONFIG } from '@/types/game';
+import { initializeGame } from '@/game/engine';
+import { useMultiplayer } from '@/context/MultiplayerContext';
+import * as Network from 'expo-network';
 
+const IPV4_REGEX = /^(?:\d{1,3}\.){3}\d{1,3}$/;
+
+function formatRoomIp(rawIp: string | null | undefined): string {
+  const trimmed = (rawIp ?? '').trim();
+  return IPV4_REGEX.test(trimmed) && trimmed !== '0.0.0.0'
+    ? trimmed
+    : '';
+}
 export default function CreateRoomScreen() {
   // First release restricts player count to 2
   const [selectedPlayers, setSelectedPlayers] = useState<number>(GAME_CONFIG.RELEASE_MAX_PLAYERS);
-  
-  // Mock connection status for Player 2 (will be replaced by actual networking later)
-  const [isPlayer2Connected, setIsPlayer2Connected] = useState<boolean>(false);
+  //const [hostIp, setHostIp] = useState<string>('Checking IP...');
+
+  const [roomIp, setRoomIp] = useState<string>('');
+
+  useEffect(() => {
+    let active = true;
+    Network.getIpAddressAsync()
+      .then((ip) => {
+        if (active) setRoomIp(formatRoomIp(ip));
+      })
+      .catch(() => {
+        if (active) setRoomIp('');
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+  const {
+    isPlayer2Connected,
+    setIsPlayer2Connected,
+    isPeerConnected,
+    setRole,
+    startHosting,
+    disconnectNetwork,
+    resetMatch,
+    broadcastStateToPeer,
+  } = useMultiplayer();
+
+  const canStartGame = isPlayer2Connected || isPeerConnected;
+  //useEffect(() => {
+  //  Network.getIpAddressAsync()
+  //    .then((ip) => setHostIp(ip))
+  //    .catch(() => setHostIp('Check Wi-Fi settings'));
+  //}, []);
+
+  useEffect(() => {
+    if (!isPlayer2Connected) {
+      startHosting();
+    } else {
+      disconnectNetwork();
+    }
+  }, [isPlayer2Connected, startHosting, disconnectNetwork]);
 
   const handleStartGame = () => {
-    if (!isPlayer2Connected) {
+    if (!canStartGame) {
       Alert.alert('Waiting for Players', 'Player 2 must connect before the host can start the game.');
       return;
     }
-      // We will navigate to the main game board next
+
+    setRole('host');
+    const freshState = initializeGame(['Player 1', 'Player 2']);
+    resetMatch(['Player 1', 'Player 2']);
+
+    if (!isPlayer2Connected && isPeerConnected) {
+      broadcastStateToPeer({
+        gameState: freshState,
+        turnMessage: 'Match started! Player 1 turn.',
+        highlightedPlayerId: null,
+        highlightedBoxes: [],
+        pendingChoiceBoxes: [],
+      });
+    }
+
     router.push('/game');
-    console.log('Starting match...');
   };
 
   return (
@@ -69,6 +131,9 @@ export default function CreateRoomScreen() {
         <View style={styles.section}>
           <ThemedText style={styles.sectionTitle}>Lobby Status</ThemedText>
           <View style={styles.lobbyCard}>
+            <ThemedText>
+              Room IP:<ThemedText selectable style={styles.roomIpText}>{roomIp || 'Checking IP...'}</ThemedText>
+            </ThemedText>
             <ThemedText style={styles.lobbyRow}>• Player 1 (Host): Connected</ThemedText>
             <ThemedText style={styles.lobbyRow}>
               • Player 2: {isPlayer2Connected ? 'Connected' : 'Waiting...'}
@@ -90,7 +155,7 @@ export default function CreateRoomScreen() {
         <TouchableOpacity
           style={[
             styles.startButton,
-            !isPlayer2Connected && styles.disabledStartButton,
+            !canStartGame && styles.disabledStartButton,
           ]}
           onPress={handleStartGame}
         >
@@ -201,5 +266,11 @@ const styles = StyleSheet.create({
     color: '#FFF',
     fontSize: 18,
     fontWeight: '600',
+  },
+  roomIpText: {
+    fontWeight: '600',
+    color: '#ffee00b9',
+    borderRadius: 16,
+    paddingHorizontal: 4,
   },
 });

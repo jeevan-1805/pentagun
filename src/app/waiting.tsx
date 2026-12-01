@@ -6,8 +6,21 @@ import { router } from 'expo-router';
 import { Clock, Users, ArrowLeft, CheckCircle2 } from 'lucide-react-native';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { useEffect } from 'react';
+import { useRouter } from 'expo-router';
+import { useMultiplayer } from '@/context/MultiplayerContext';
 
 export default function WaitingScreen() {
+  const router = useRouter();
+  const { isPeerConnected, hostIp, registerStateHandler } = useMultiplayer();
+
+  useEffect(() => {
+    registerStateHandler(() => {
+      router.replace('/game');
+    });
+    return () => registerStateHandler(null);
+  }, [registerStateHandler, router]);
+  
   const handleLeaveRoom = () => {
     router.back();
   };

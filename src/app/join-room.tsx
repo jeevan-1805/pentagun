@@ -6,22 +6,27 @@ import { ArrowLeft } from 'lucide-react-native';
 import { router } from 'expo-router';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { useMultiplayer } from '@/context/MultiplayerContext';
 
 export default function JoinRoomScreen() {
-  const [roomAddress, setRoomAddress] = useState('');
+  const { hostIp, setHostIp, joinHost, setIsPlayer2Connected } = useMultiplayer();
+  const [roomAddress, setRoomAddress] = useState<string>(hostIp || '');
 
   const handleConnect = () => {
-    if (!roomAddress.trim()) {
-      Alert.alert('Error', 'Please enter a valid room address or IP.');
+    const cleanedIp = roomAddress.trim();
+    if (!cleanedIp) {
+      Alert.alert('Error', 'Please enter a valid host IP address.');
       return;
     }
-      // We will connect to the host socket/server here later
+
+    setHostIp(cleanedIp);
+    setIsPlayer2Connected(false);
+    joinHost(cleanedIp);
     router.push('/waiting');
-    console.log(`Connecting to room at: ${roomAddress}`);
   };
 
   const handleScanQR = () => {
-    Alert.alert('QR Scanner', 'Camera QR scanning will be wired up during physical testing.');
+    Alert.alert('QR Scanner', 'Enter the host IP address shown on the Create Room screen.');
   };
 
   return (
@@ -30,21 +35,27 @@ export default function JoinRoomScreen() {
         {/* Header with Back Button */}
         <View style={styles.header}>
           <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
-            <ThemedText style={styles.backText}><ArrowLeft size={25} color="#beafaf" /></ThemedText>
+            <ThemedText style={styles.backText}>
+              <ArrowLeft size={25} color="#beafaf" />
+            </ThemedText>
           </TouchableOpacity>
-          <ThemedText type="title" style={styles.title}>Join Room</ThemedText>
+          <ThemedText type="title" style={styles.title}>
+            Join Room
+          </ThemedText>
         </View>
 
-        {/* Option A: Enter Room Address */}
+        {/* Option A: Enter Host IP Address */}
         <View style={styles.section}>
-          <ThemedText style={styles.sectionTitle}>Option A: Enter Room Address</ThemedText>
+          <ThemedText style={styles.sectionTitle}>Option A: Enter Host IP Address</ThemedText>
           <TextInput
             style={styles.input}
-            placeholder="e.g. 192.168.1.50:8080"
+            placeholder="e.g. 192.168.0.101"
             placeholderTextColor="#888"
             value={roomAddress}
             onChangeText={setRoomAddress}
+            keyboardType="numeric"
             autoCapitalize="none"
+            autoCorrect={false}
           />
           <TouchableOpacity style={styles.connectButton} onPress={handleConnect}>
             <ThemedText style={styles.buttonText}>Connect to Room</ThemedText>
@@ -55,7 +66,7 @@ export default function JoinRoomScreen() {
         <View style={styles.section}>
           <ThemedText style={styles.sectionTitle}>Option B: Scan QR Code</ThemedText>
           <TouchableOpacity style={styles.qrButton} onPress={handleScanQR}>
-            <ThemedText style={styles.qrButtonText}>📷 Open QR Scanner</ThemedText>
+            <ThemedText style={styles.qrButtonText}>Open QR Scanner</ThemedText>
           </TouchableOpacity>
         </View>
       </SafeAreaView>
